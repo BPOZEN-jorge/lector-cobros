@@ -411,7 +411,17 @@ with tab_lista:
         if fechas_validas.empty:
             fechas_validas = pd.Series([pd.Timestamp(ahora_col().date())])
         f_min, f_max = fechas_validas.min().date(), fechas_validas.max().date()
-        rango = c1.date_input("Rango de fechas de registro", (f_min, f_max), min_value=f_min, max_value=f_max)
+        modo_fecha = c1.radio("Filtrar por", ["Rango de fechas", "Un día específico"], horizontal=True,
+                              key="modo_fecha")
+        if modo_fecha == "Un día específico":
+            hoy_col = ahora_col().date()
+            dia_defecto = hoy_col if f_min <= hoy_col <= f_max else f_max
+            dia = c1.date_input("Día de registro", dia_defecto, min_value=f_min, max_value=f_max,
+                                format="DD/MM/YYYY", key="dia_registro")
+            rango = (dia, dia)
+        else:
+            rango = c1.date_input("Rango de fechas de registro", (f_min, f_max), min_value=f_min, max_value=f_max,
+                                  format="DD/MM/YYYY", key="rango_registro")
         tipos = sorted(t for t in df["tipo"].unique() if t)
         tipos_sel = c2.multiselect("Tipo de deuda", tipos, default=tipos)
 
@@ -419,6 +429,8 @@ with tab_lista:
         if tipos_sel:
             base_tipos = base_tipos[base_tipos["tipo"].isin(tipos_sel) | (base_tipos["tipo"] == "")]
         vista = base_tipos
+        if isinstance(rango, tuple) and len(rango) == 1:
+            rango = (rango[0], rango[0])        # en el rango solo se marcó un día: se filtra ese día
         if isinstance(rango, tuple) and len(rango) == 2:
             vista = vista[(vista["fecha_conteo"].dt.date >= rango[0]) & (vista["fecha_conteo"].dt.date <= rango[1])]
 
