@@ -424,10 +424,19 @@ with tab_lista:
                                   format="DD/MM/YYYY", key="rango_registro")
         tipos = sorted(t for t in df["tipo"].unique() if t)
         tipos_sel = c2.multiselect("Tipo de deuda", tipos, default=tipos)
+        i1, i2 = c2.columns(2)
+        imp_min = i1.number_input("Importe desde (€)", min_value=0.0, value=None, step=10.0, format="%.2f",
+                                  placeholder="Sin mínimo", key="importe_min")
+        imp_max = i2.number_input("Importe hasta (€)", min_value=0.0, value=None, step=10.0, format="%.2f",
+                                  placeholder="Sin máximo", key="importe_max")
 
         base_tipos = df.copy()
         if tipos_sel:
             base_tipos = base_tipos[base_tipos["tipo"].isin(tipos_sel) | (base_tipos["tipo"] == "")]
+        if imp_min is not None:
+            base_tipos = base_tipos[base_tipos["importe_num"] >= imp_min - 0.005]
+        if imp_max is not None:
+            base_tipos = base_tipos[base_tipos["importe_num"] <= imp_max + 0.005]
         vista = base_tipos
         if isinstance(rango, tuple) and len(rango) == 1:
             rango = (rango[0], rango[0])        # en el rango solo se marcó un día: se filtra ese día
